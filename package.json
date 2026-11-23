@@ -17,6 +17,11 @@
     "rolldown": "1.2.1",
     "shell-quote": ">=1.11.0"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
