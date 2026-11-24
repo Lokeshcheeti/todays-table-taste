@@ -57,7 +57,7 @@ function Index() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<FeedSort>("recent");
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [form, setForm] = useState({ restaurantName: "", dishName: "", rating: 0, note: "" });
+  const [form, setForm] = useState({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "" });
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -84,6 +84,7 @@ function Index() {
         restaurant_name: result.data.restaurantName,
         dish_name: result.data.dishName,
         rating: result.data.rating,
+        reviewer_name: result.data.reviewerName,
         note: result.data.note,
       });
 
@@ -91,7 +92,7 @@ function Index() {
 
       await queryClient.invalidateQueries({ queryKey: ["daily-food-reviews"] });
       setReviewOpen(false);
-      setForm({ restaurantName: "", dishName: "", rating: 0, note: "" });
+      setForm({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "" });
       toast.success("Your review is on today's list.");
     } catch {
       setFormError("We couldn't save your review. Please try again.");
@@ -262,6 +263,17 @@ function Index() {
               </div>
             </fieldset>
             <div className="space-y-2">
+              <Label htmlFor="reviewer-name">Your name</Label>
+              <Input
+                id="reviewer-name"
+                autoComplete="name"
+                maxLength={60}
+                value={form.reviewerName}
+                onChange={(event) => setForm((current) => ({ ...current, reviewerName: event.target.value }))}
+                placeholder="e.g. Lokesh"
+              />
+            </div>
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="review-note">Taste note</Label>
                 <span className="text-xs text-muted-foreground">Optional · up to 500 characters</span>
@@ -312,11 +324,24 @@ function RestaurantCard({ group }: { group: RestaurantGroup }) {
         {group.reviews.map((review) => (
           <div key={review.id} className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-5">
             <div className="min-w-0">
-              <h3 className="break-words font-medium">{review.dish_name}</h3>
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+                >
+                  {(review.reviewer_name ?? "?").slice(0, 1).toLocaleUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="break-words font-medium">{review.dish_name}</h3>
+                  {review.reviewer_name && (
+                    <p className="truncate text-xs text-muted-foreground">Reviewed by {review.reviewer_name}</p>
+                  )}
+                </div>
+              </div>
               {review.note ? (
-                <p className="mt-1 break-words text-sm leading-6 text-muted-foreground">{review.note}</p>
+                <p className="mt-2 break-words text-sm leading-6 text-muted-foreground">{review.note}</p>
               ) : (
-                <p className="mt-1 text-sm text-muted-foreground">No taste note added.</p>
+                <p className="mt-2 text-sm text-muted-foreground">No taste note added.</p>
               )}
             </div>
             <div className="flex items-center gap-2 sm:justify-end">

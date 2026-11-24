@@ -18,6 +18,11 @@ export const reviewSchema = z.object({
     .min(1, "Add the dish name.")
     .max(120, "Dish names can be up to 120 characters."),
   rating: z.number().int().min(1, "Choose a taste rating.").max(5),
+  reviewerName: z
+    .string()
+    .trim()
+    .max(60, "Names can be up to 60 characters.")
+    .transform((name) => (name.length > 0 ? name : null)),
   note: z
     .string()
     .trim()
@@ -48,7 +53,7 @@ export function dailyReviewsQueryOptions(day: Date = new Date()) {
     queryFn: async (): Promise<DailyFoodReview[]> => {
       const { data, error } = await supabase
         .from("daily_food_reviews")
-        .select("id, restaurant_name, dish_name, rating, note, created_at")
+        .select("id, restaurant_name, dish_name, rating, note, reviewer_name, photo_url, created_at")
         .gte("created_at", startIso)
         .lt("created_at", endIso)
         .order("created_at", { ascending: false })

@@ -20,24 +20,30 @@ export type Database = {
           dish_name: string
           id: string
           note: string | null
+          photo_url: string | null
           rating: number
           restaurant_name: string
+          reviewer_name: string | null
         }
         Insert: {
           created_at?: string
           dish_name: string
           id?: string
           note?: string | null
+          photo_url?: string | null
           rating: number
           restaurant_name: string
+          reviewer_name?: string | null
         }
         Update: {
           created_at?: string
           dish_name?: string
           id?: string
           note?: string | null
+          photo_url?: string | null
           rating?: number
           restaurant_name?: string
+          reviewer_name?: string | null
         }
         Relationships: []
       }
