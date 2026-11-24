@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type DailyFoodReview = Tables<"daily_food_reviews">;
+export type Restaurant = Tables<"restaurants">;
+
+export const ADMIN_EMAIL = "lokeshcheeti6@gmail.com";
 
 export const reviewSchema = z.object({
   restaurantName: z
@@ -23,6 +26,9 @@ export const reviewSchema = z.object({
     .trim()
     .max(60, "Names can be up to 60 characters.")
     .transform((name) => (name.length > 0 ? name : null)),
+  confirmed: z.literal(true, {
+    errorMap: () => ({ message: "Please confirm this is your honest opinion." }),
+  }),
   note: z
     .string()
     .trim()
@@ -53,7 +59,8 @@ export function dailyReviewsQueryOptions(day: Date = new Date()) {
     queryFn: async (): Promise<DailyFoodReview[]> => {
       const { data, error } = await supabase
         .from("daily_food_reviews")
-        .select("id, restaurant_name, dish_name, rating, note, reviewer_name, photo_url, created_at")
+        .select("id, restaurant_name, dish_name, rating, note, reviewer_name, photo_url, created_at, status, user_id")
+        .eq("status", "approved")
         .gte("created_at", startIso)
         .lt("created_at", endIso)
         .order("created_at", { ascending: false })
@@ -64,3 +71,15 @@ export function dailyReviewsQueryOptions(day: Date = new Date()) {
     },
   });
 }
+
+export const restaurantsQueryOptions = queryOptions({
+  queryKey: ["restaurants"],
+  queryFn: async (): Promise<Restaurant[]> => {
+    const { data, error } = await supabase
+      .from("restaurants")
+      .select("id, name, created_at")
+      .order("name", { ascending: true });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+});

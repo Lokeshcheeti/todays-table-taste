@@ -24,6 +24,8 @@ export type Database = {
           rating: number
           restaurant_name: string
           reviewer_name: string | null
+          status: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -34,6 +36,8 @@ export type Database = {
           rating: number
           restaurant_name: string
           reviewer_name?: string | null
+          status?: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -44,6 +48,68 @@ export type Database = {
           rating?: number
           restaurant_name?: string
           reviewer_name?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      blocked_users: {
+        Row: {
+          user_id: string
+          reason: string | null
+          blocked_at: string
+        }
+        Insert: {
+          user_id: string
+          reason?: string | null
+          blocked_at?: string
+        }
+        Update: {
+          user_id?: string
+          reason?: string | null
+          blocked_at?: string
+        }
+        Relationships: []
+      }
+      restaurants: {
+        Row: {
+          id: string
+          name: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      review_reports: {
+        Row: {
+          id: string
+          review_id: string
+          reason: string
+          reported_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          review_id: string
+          reason: string
+          reported_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          review_id?: string
+          reason?: string
+          reported_by?: string | null
+          created_at?: string
         }
         Relationships: []
       }
