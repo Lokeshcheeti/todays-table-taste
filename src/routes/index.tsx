@@ -1,10 +1,12 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { CalendarDays, Search, Star, Utensils } from "lucide-react";
+import { CalendarDays, Flag, Search, Star, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
+import { SiteFooter } from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DailyFoodReview, dailyReviewsQueryOptions, reviewSchema } from "@/lib/reviews";
+import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
@@ -53,13 +56,31 @@ type RestaurantGroup = {
 
 function Index() {
   const { data: reviews } = useSuspenseQuery(dailyReviewsQueryOptions());
+  const { session, user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<FeedSort>("recent");
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [form, setForm] = useState({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "" });
+  const [form, setForm] = useState({
+    restaurantName: "",
+    dishName: "",
+    rating: 0,
+    reviewerName: "",
+    note: "",
+    confirmed: false,
+  });
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const openReviewDialog = () => {
+    if (!session || !user) {
+      toast.info("Please sign in to write a review.");
+      void router.navigate({ to: "/login" });
+      return;
+    }
+    setReviewOpen(true);
+  };
 
   const groups = useMemo(() => groupReviews(reviews, search, sort), [reviews, search, sort]);
   const todayLabel = new Intl.DateTimeFormat("en-US", {
@@ -71,6 +92,11 @@ function Index() {
   const submitReview = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
+
+    if (!session || !user) {
+      setFormError("Your session ended. Please sign in again to post.");
+      return;
+    }
 
     const result = reviewSchema.safeParse(form);
     if (!result.success) {
@@ -86,14 +112,16 @@ function Index() {
         rating: result.data.rating,
         reviewer_name: result.data.reviewerName,
         note: result.data.note,
+        user_id: user.id,
+        status: "pending",
       });
 
       if (error) throw error;
 
       await queryClient.invalidateQueries({ queryKey: ["daily-food-reviews"] });
       setReviewOpen(false);
-      setForm({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "" });
-      toast.success("Your review is on today's list.");
+      setForm({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "", confirmed: false });
+      toast.success("Thanks! Your review was sent for approval and will appear once it's approved.");
     } catch {
       setFormError("We couldn't save your review. Please try again.");
     } finally {
@@ -102,7 +130,7 @@ function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -111,14 +139,33 @@ function Index() {
             </span>
             <span className="truncate text-base font-semibold">Today's Taste</span>
           </Link>
-          <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
+          <div className="hidden items-center gap-2 text-sm text-muted-foreground lg:flex">
             <CalendarDays aria-hidden="true" className="size-4" />
             <span>{todayLabel}</span>
           </div>
-          <Button type="button" onClick={() => setReviewOpen(true)} className="shrink-0">
-            <Star aria-hidden="true" />
-            <span>Write a review</span>
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {!authLoading && (session && user ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void supabase.auth.signOut()}
+                className="hidden sm:inline-flex"
+              >
+                Sign out
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => void router.navigate({ to: "/login" })} className="hidden sm:inline-flex">
+                Login
+              </Button>
+            ))}
+            <Button type="button" variant="ghost" size="sm" asChild className="hidden text-xs text-muted-foreground lg:inline-flex">
+              <a href="/admin">Admin</a>
+            </Button>
+            <Button type="button" onClick={openReviewDialog} className="shrink-0">
+              <Star aria-hidden="true" />
+              <span>Write a review</span>
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -132,6 +179,10 @@ function Index() {
             <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">Today's table</h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
               See what diners thought of the food they tried today.
+            </p>
+            <p className="mt-3 rounded-md border border-border bg-card px-4 py-2.5 text-xs leading-5 text-muted-foreground">
+              Today's Taste is only a review platform. We do not cook food or guarantee quality.
+              Please check with the restaurant.
             </p>
           </div>
           <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -174,6 +225,16 @@ function Index() {
             </div>
           </div>
 
+          {!authLoading && !(session && user) && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              You're browsing as a guest.{" "}
+              <Link to="/login" className="font-medium text-primary hover:underline">
+                Sign in
+              </Link>{" "}
+              to share your own review.
+            </p>
+          )}
+
           {groups.length > 0 ? (
             <div className="space-y-3">
               {groups.map((group) => (
@@ -194,7 +255,7 @@ function Index() {
                   : "Be the first to share how your meal tasted."}
               </p>
               {!search.trim() && (
-                <Button type="button" onClick={() => setReviewOpen(true)} className="mt-5">
+                <Button type="button" onClick={openReviewDialog} className="mt-5">
                   <Star aria-hidden="true" />
                   Write the first review
                 </Button>
@@ -204,12 +265,15 @@ function Index() {
         </section>
       </main>
 
+      <SiteFooter />
+
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
         <DialogContent className="max-h-[min(90vh,720px)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>How was your meal?</DialogTitle>
             <DialogDescription>
-              Share a quick taste review while it's fresh.
+              Share a quick taste review while it's fresh. Every review is checked by our team
+              before it appears on the feed.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submitReview} className="space-y-5">
@@ -287,6 +351,19 @@ function Index() {
                 rows={3}
               />
             </div>
+            <div className="flex items-start gap-3 rounded-md border border-border bg-secondary/40 px-4 py-3">
+              <Checkbox
+                id="confirm-honest"
+                checked={form.confirmed}
+                onCheckedChange={(checked) =>
+                  setForm((current) => ({ ...current, confirmed: checked === true }))
+                }
+                className="mt-0.5"
+              />
+              <Label htmlFor="confirm-honest" className="cursor-pointer text-sm font-normal leading-5">
+                I confirm this is my honest opinion and I take responsibility for it.
+              </Label>
+            </div>
             {formError && <p role="alert" className="text-sm font-medium text-destructive">{formError}</p>}
             <DialogFooter className="gap-2 pt-1">
               <Button type="button" variant="outline" onClick={() => setReviewOpen(false)} disabled={submitting}>
@@ -294,7 +371,7 @@ function Index() {
               </Button>
               <Button type="submit" disabled={submitting}>
                 <Star aria-hidden="true" />
-                {submitting ? "Saving…" : "Share today's review"}
+                {submitting ? "Saving…" : "Submit for review"}
               </Button>
             </DialogFooter>
           </form>
@@ -344,16 +421,103 @@ function RestaurantCard({ group }: { group: RestaurantGroup }) {
                 <p className="mt-2 text-sm text-muted-foreground">No taste note added.</p>
               )}
             </div>
-            <div className="flex items-center gap-2 sm:justify-end">
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <Stars rating={review.rating} />
               <time dateTime={review.created_at} className="whitespace-nowrap text-xs text-muted-foreground">
                 {formatReviewTime(review.created_at)}
               </time>
+              <ReportButton reviewId={review.id} />
             </div>
           </div>
         ))}
       </div>
     </article>
+  );
+}
+
+function ReportButton({ reviewId }: { reviewId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+
+  const submitReport = useMutation({
+    mutationFn: async () => {
+      const { error: err } = await supabase
+        .from("review_reports")
+        .insert({ review_id: reviewId, reason: reason.trim() });
+      if (err) throw err;
+    },
+    onSuccess: () => {
+      setOpen(false);
+      setReason("");
+      toast.success("Thanks — our team will look at this review.");
+    },
+    onError: () => setError("Couldn't send that report. Please try again."),
+  });
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen(true)}
+        aria-label="Report this review"
+        className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <Flag aria-hidden="true" className="size-3.5" />
+        Report
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Report this review</DialogTitle>
+            <DialogDescription>
+              Tell us what's wrong. Our team checks every report against our community guidelines.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setError("");
+              if (reason.trim().length === 0) {
+                setError("Add a short reason for the report.");
+                return;
+              }
+              submitReport.mutate();
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor={`report-reason-${reviewId}`}>Reason</Label>
+              <Textarea
+                id={`report-reason-${reviewId}`}
+                maxLength={500}
+                rows={3}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="e.g. This review looks fake or breaks the guidelines."
+                required
+              />
+            </div>
+            {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                disabled={submitReport.isPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={submitReport.isPending}>
+                {submitReport.isPending ? "Sending…" : "Send report"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
