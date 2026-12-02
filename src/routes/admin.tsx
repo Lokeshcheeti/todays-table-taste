@@ -29,16 +29,21 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin | Today's Taste" }] }),
   component: AdminPage,
-  errorComponent: () => (
+  errorComponent: AdminErrorPage,
+});
+
+function AdminErrorPage() {
+  const router = useRouter();
+  return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 text-center">
       <h1 className="text-2xl font-semibold">Admin dashboard couldn&apos;t load</h1>
       <p className="mt-2 text-sm text-muted-foreground">Please try again in a moment.</p>
-      <Button type="button" onClick={() => void useRouter().invalidate()} className="mt-5">
+      <Button type="button" onClick={() => void router.invalidate()} className="mt-5">
         Try again
       </Button>
     </main>
-  ),
-});
+  );
+}
 
 function AdminPage() {
   const { session, user, isAdmin, loading } = useAuth();
@@ -141,9 +146,9 @@ function AdminLogin() {
 
 function AdminDashboard() {
   const queryClient = useQueryClient();
-  const { data: reviews } = useSuspenseQuery(adminReviewsQueryOptions());
-  const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions());
-  const { data: reports } = useSuspenseQuery(adminReportsQueryOptions());
+  const { data: reviews } = useSuspenseQuery(adminReviewsQueryOptions);
+  const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions);
+  const { data: reports } = useSuspenseQuery(adminReportsQueryOptions);
   const [tab, setTab] = useState<"pending" | "all" | "reports" | "restaurants" | "blocked">("pending");
 
   const invalidateAll = async () => {
@@ -323,7 +328,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
 }
 
 function ReportsTab({ onDone }: { onDone: () => Promise<void> }) {
-  const { data: reports } = useSuspenseQuery(adminReportsQueryOptions());
+  const { data: reports } = useSuspenseQuery(adminReportsQueryOptions);
 
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
@@ -429,8 +434,8 @@ function RestaurantsTab() {
 }
 
 function BlockedTab({ onDone }: { onDone: () => Promise<void> }) {
-  const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions());
-  const { data: reviews } = useSuspenseQuery(adminReviewsQueryOptions());
+  const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions);
+  const { data: reviews } = useSuspenseQuery(adminReviewsQueryOptions);
   const [userId, setUserId] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
