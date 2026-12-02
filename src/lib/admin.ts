@@ -12,6 +12,7 @@ export type AdminReview = {
   reviewer_name: string | null;
   user_id: string | null;
   status: string;
+  moderation_source: string | null;
   created_at: string;
 };
 
@@ -44,7 +45,7 @@ export const adminReviewsQueryOptions = queryOptions({
     const { data, error } = await supabase
       .from("daily_food_reviews")
       .select(
-        "id, restaurant_name, dish_name, rating, note, reviewer_name, user_id, status, created_at",
+        "id, restaurant_name, dish_name, rating, note, reviewer_name, user_id, status, moderation_source, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(500);

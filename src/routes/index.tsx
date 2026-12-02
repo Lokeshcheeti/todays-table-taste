@@ -113,7 +113,6 @@ function Index() {
         reviewer_name: result.data.reviewerName,
         note: result.data.note,
         user_id: user.id,
-        status: "pending",
       });
 
       if (error) throw error;
@@ -121,7 +120,7 @@ function Index() {
       await queryClient.invalidateQueries({ queryKey: ["daily-food-reviews"] });
       setReviewOpen(false);
       setForm({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "", confirmed: false });
-      toast.success("Thanks! Your review was sent for approval and will appear once it's approved.");
+      toast.success("Thanks! Your review is live on today's feed.");
     } catch {
       setFormError("We couldn't save your review. Please try again.");
     } finally {
@@ -272,8 +271,8 @@ function Index() {
           <DialogHeader>
             <DialogTitle>How was your meal?</DialogTitle>
             <DialogDescription>
-              Share a quick taste review while it's fresh. Every review is checked by our team
-              before it appears on the feed.
+              Share a quick taste review while it's fresh. Clean reviews appear instantly;
+              anything flagged by our filters is checked by the team first.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={submitReview} className="space-y-5">

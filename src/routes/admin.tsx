@@ -150,6 +150,7 @@ function AdminDashboard() {
   const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions);
   const { data: reports } = useSuspenseQuery(adminReportsQueryOptions);
   const [tab, setTab] = useState<"pending" | "all" | "reports" | "restaurants" | "blocked">("pending");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -190,8 +191,51 @@ function AdminDashboard() {
     },
   });
 
+  const bulkApprove = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (ids.length === 0) return 0;
+      const { data, error } = await supabase.rpc("admin_approve_reviews", {
+        review_ids: ids,
+      });
+      if (error) throw error;
+      return typeof data === "number" ? data : 0;
+    },
+    onSuccess: (count) => {
+      setSelectedIds(new Set());
+      void invalidateAll();
+      toast.success(count === 1 ? "1 review approved." : `${count} reviews approved.`);
+    },
+    onError: () => toast.error("Couldn't approve the selected reviews."),
+  });
+
   const pending = reviews.filter((review) => review.status === "pending");
   const visible = tab === "pending" ? pending : reviews;
+  const approvedAuto = reviews.filter(
+    (review) => review.status === "approved" && review.moderation_source !== "flagged",
+  ).length;
+  const flagged = reviews.filter((review) => review.moderation_source === "flagged").length;
+  const pendingTableActive = tab === "pending" || tab === "all";
+  const allVisibleSelected = visible.length > 0 && visible.every((review) => selectedIds.has(review.id));
+
+  const toggleSelected = (id: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleAllVisible = (checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const review of visible) {
+        if (checked) next.add(review.id);
+        else next.delete(review.id);
+      }
+      return next;
+    });
+  };
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
@@ -205,11 +249,13 @@ function AdminDashboard() {
         </Button>
       </div>
 
-      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label="Total reviews" value={reviews.length} />
         <StatCard label="Total users" value={totalUsers.data ?? 0} />
         <StatCard label="Pending reviews" value={pending.length} />
         <StatCard label="Reports" value={reports.length} />
+        <StatCard label="Auto-approved" value={approvedAuto} />
+        <StatCard label="Manually flagged" value={flagged} />
       </section>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)} className="mt-8">
@@ -223,11 +269,57 @@ function AdminDashboard() {
       </Tabs>
 
       <section className="mt-5">
+        {pendingTableActive && (
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              {selectedIds.size} selected
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={visible.length === 0}
+                onClick={() => toggleAllVisible(!allVisibleSelected)}
+              >
+                {allVisibleSelected ? "Unselect all" : "Select all"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={selectedIds.size === 0 || bulkApprove.isPending}
+                onClick={() => bulkApprove.mutate(Array.from(selectedIds))}
+              >
+                {bulkApprove.isPending ? "Approving…" : `Bulk approve (${selectedIds.size})`}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={pending.length === 0 || bulkApprove.isPending}
+                onClick={() => {
+                  setSelectedIds(new Set(pending.map((review) => review.id)));
+                  bulkApprove.mutate(pending.map((review) => review.id));
+                }}
+              >
+                {bulkApprove.isPending ? "Approving…" : "Approve all pending"}
+              </Button>
+            </div>
+          </div>
+        )}
         {(tab === "pending" || tab === "all") && (
           <div className="overflow-x-auto rounded-md border border-border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox
+                      aria-label="Select all visible reviews"
+                      checked={visible.length > 0 && allVisibleSelected}
+                      onCheckedChange={(checked) => toggleAllVisible(checked === true)}
+                      disabled={visible.length === 0}
+                    />
+                  </TableHead>
                   <TableHead>Review</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -236,13 +328,20 @@ function AdminDashboard() {
               <TableBody>
                 {visible.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
                       {tab === "pending" ? "Nothing waiting for review." : "No reviews yet."}
                     </TableCell>
                   </TableRow>
                 ) : (
                   visible.map((review) => (
                     <TableRow key={review.id}>
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Select review for ${review.dish_name}`}
+                          checked={selectedIds.has(review.id)}
+                          onCheckedChange={(checked) => toggleSelected(review.id, checked === true)}
+                        />
+                      </TableCell>
                       <TableCell>
                         <p className="font-medium">
                           {review.dish_name}
