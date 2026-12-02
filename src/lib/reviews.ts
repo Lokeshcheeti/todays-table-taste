@@ -7,7 +7,7 @@ import type { Tables } from "@/integrations/supabase/types";
 export type DailyFoodReview = Tables<"daily_food_reviews">;
 export type Restaurant = Tables<"restaurants">;
 
-export const ADMIN_EMAIL = "lokeshcheeti6@gmail.com";
+export const ADMIN_EMAIL = "todaystasteofficial@gmail.com";
 
 export const reviewSchema = z.object({
   restaurantName: z

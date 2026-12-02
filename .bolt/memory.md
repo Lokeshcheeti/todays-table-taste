@@ -17,7 +17,7 @@
 - Current UI is functional; a Karimnagar-specific redesign is planned.
 - Planned redesign directions: **orange + cream theme**, restaurant photos, category filters.
 - Core layout components: date header, search box, sort toggle, grouped review list, review-writing dialog, footer with legal/info links.
-- **Header (top right)**: Login button for customers + small Admin link.
+- **Header (top right)**: Login button for customers + small Admin link to `/admin`.
 - **Customer login page**: three options — Continue with Google, Email + Password (toggle between Sign in / Create account), Continue as Guest.
 - Guest browsing shows a notice: "You're browsing as a guest. Sign in to share your own review." Write-review button redirects guests to login.
 - Star ratings are a primary visual element.
@@ -31,10 +31,12 @@
 - Google OAuth requires provider enablement in Supabase dashboard + Google Cloud client ID/secret — cannot be enabled from app code; shows fallback error message if not configured.
 - Email + password and guest mode work with no extra Supabase setup.
 - Security model: rules prevent backdating/tampering; write requires auth.
+- **Admin access**: enforced inside database security rules — only `todaystasteofficial@gmail.com` is recognized as admin at `/admin`. Old email (`lokeshcheeti6@gmail.com`) fully removed from live code; old database snapshot kept only as applied-migration history.
+- **Official contact/admin email**: `todaystasteofficial@gmail.com` — used on Contact Us page, Footer, and all legal pages (Privacy Policy, Terms of Service, Community Guidelines). No other email appears in the app.
 - **Privacy Policy** content: collects only name, review, rating, photo; stored in Supabase; never sells or shares data; covers deletion and contact email.
 - **Terms of Service** content: reviews are user opinions; Today's Taste is only a platform; doesn't own restaurants or guarantee food quality; user is fully responsible for their review; platform may delete any review without notice.
 - **Community Guidelines**: honesty rules, prohibited content (fake reviews, attacks, spam), reporting, consequences.
-- **Contact Us**: email button to lokeshcheeti6@gmail.com with common contact reasons.
+- The admin email account (`todaystasteofficial@gmail.com`) must be created once through the app login page (Create account) before admin access works.
 - Build, tests, and database security checks all passing.
 
 ## Open questions & assumptions
@@ -43,4 +45,4 @@
 - Assumption: reviews table schema matches what the app reads/writes (fields not yet enumerated).
 - Unstarted: Karimnagar-specific redesign (orange/cream theme, photos, category filters) — user has not confirmed whether to proceed.
 - Unknown: whether Google OAuth provider has been enabled in Supabase/Google Cloud consoles.
-- Unknown: what Admin link should show or do (admin functionality not yet specified).
+- Unknown: what Admin page (`/admin`) should show or do beyond access control (admin functionality not yet specified).

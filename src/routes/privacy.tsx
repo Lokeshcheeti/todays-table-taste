@@ -38,8 +38,8 @@ export const Route = createFileRoute("/privacy")({
         <p>
           Our team may remove any review that breaks our Community Guidelines, with or without
           notice. If you would like your own review removed or your account deleted, contact us at{" "}
-          <a href="mailto:lokeshcheeti6@gmail.com" className="font-medium text-primary hover:underline">
-            lokeshcheeti6@gmail.com
+          <a href="mailto:todaystasteofficial@gmail.com" className="font-medium text-primary hover:underline">
+            todaystasteofficial@gmail.com
           </a>{" "}
           and we will take care of it.
         </p>
@@ -47,8 +47,8 @@ export const Route = createFileRoute("/privacy")({
       <LegalSection heading="Questions">
         <p>
           Any question about this policy can be sent to{" "}
-          <a href="mailto:lokeshcheeti6@gmail.com" className="font-medium text-primary hover:underline">
-            lokeshcheeti6@gmail.com
+          <a href="mailto:todaystasteofficial@gmail.com" className="font-medium text-primary hover:underline">
+            todaystasteofficial@gmail.com
           </a>.
         </p>
       </LegalSection>

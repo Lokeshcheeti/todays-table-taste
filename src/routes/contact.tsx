@@ -15,9 +15,9 @@ export const Route = createFileRoute("/contact")({
         </p>
         <div className="flex flex-col items-start gap-3 pt-2">
           <Button asChild size="lg" className="gap-2">
-            <a href="mailto:lokeshcheeti6@gmail.com">
+            <a href="mailto:todaystasteofficial@gmail.com">
               <Mail aria-hidden="true" className="size-4" />
-              Email lokeshcheeti6@gmail.com
+              Email todaystasteofficial@gmail.com
             </a>
           </Button>
           <p className="text-sm text-muted-foreground">

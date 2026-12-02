@@ -38,8 +38,8 @@ export const Route = createFileRoute("/guidelines")({
       <LegalSection heading="Contact">
         <p>
           To appeal a removal or ask about these guidelines, email{" "}
-          <a href="mailto:lokeshcheeti6@gmail.com" className="font-medium text-primary hover:underline">
-            lokeshcheeti6@gmail.com
+          <a href="mailto:todaystasteofficial@gmail.com" className="font-medium text-primary hover:underline">
+            todaystasteofficial@gmail.com
           </a>.
         </p>
       </LegalSection>

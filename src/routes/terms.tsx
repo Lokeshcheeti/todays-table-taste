@@ -46,8 +46,8 @@ export const Route = createFileRoute("/terms")({
       <LegalSection heading="Contact">
         <p>
           Questions about these terms? Write to{" "}
-          <a href="mailto:lokeshcheeti6@gmail.com" className="font-medium text-primary hover:underline">
-            lokeshcheeti6@gmail.com
+          <a href="mailto:todaystasteofficial@gmail.com" className="font-medium text-primary hover:underline">
+            todaystasteofficial@gmail.com
           </a>.
         </p>
       </LegalSection>
