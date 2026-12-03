@@ -4,6 +4,7 @@ import { Loader2, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -71,8 +72,11 @@ function LoginPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6">
-      <div className="mb-8 flex flex-col items-center text-center">
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 py-6 sm:px-6">
+      <div className="self-start">
+        <BackButton label="Back to Home" />
+      </div>
+      <div className="mb-8 mt-4 flex flex-col items-center text-center">
         <span className="grid size-12 place-items-center rounded-md bg-primary text-primary-foreground">
           <Utensils aria-hidden="true" className="size-6" />
         </span>

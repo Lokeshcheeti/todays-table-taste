@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -62,7 +63,11 @@ function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 text-center">
+      <main className="mx-auto flex min-h-screen max-w-md flex-col px-4 py-6 sm:px-6">
+        <div className="self-start">
+          <BackButton label="Back to Home" />
+        </div>
+        <div className="mx-auto mt-8 flex flex-col items-center text-center">
         <span className="grid size-12 place-items-center rounded-md bg-destructive/10 text-destructive">
           <ShieldCheck aria-hidden="true" className="size-6" />
         </span>
@@ -100,8 +105,11 @@ function AdminLogin() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6">
-      <div className="mb-8 flex flex-col items-center text-center">
+    <main className="mx-auto w-full max-w-md px-4 py-6 sm:px-6">
+      <div className="self-start">
+        <BackButton label="Back to Home" />
+      </div>
+      <div className="mt-4 mb-8 flex flex-col items-center text-center">
         <span className="grid size-12 place-items-center rounded-md bg-primary text-primary-foreground">
           <Utensils aria-hidden="true" className="size-6" />
         </span>
@@ -238,11 +246,14 @@ function AdminDashboard() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold sm:text-3xl">Admin dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Moderate reviews, restaurants, and users.</p>
+        <div className="flex items-center gap-3">
+          <BackButton label="Back to Home" />
+          <div>
+            <h1 className="text-2xl font-semibold sm:text-3xl">Admin dashboard</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Moderate reviews, restaurants, and users.</p>
+          </div>
         </div>
         <Button asChild variant="outline" size="sm">
           <a href="/">Back to reviews</a>
