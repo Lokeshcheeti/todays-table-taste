@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useCanGoBack, useNavigate } from "@tanstack/react-router";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -11,15 +11,16 @@ type BackButtonProps = {
 
 export function BackButton({ label = "Back to Home", className = "" }: BackButtonProps) {
   const navigate = useNavigate();
+  const router = useRouter();
   const canGoBack = useCanGoBack();
 
   const goBack = useCallback(() => {
     if (canGoBack) {
-      window.history.back();
+      router.history.back();
       return;
     }
     void navigate({ to: "/", replace: true });
-  }, [canGoBack, navigate]);
+  }, [canGoBack, navigate, router]);
 
   return (
     <Button
