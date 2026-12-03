@@ -24,19 +24,19 @@
 
 ## Decisions, constraints & rationale
 
-- Framework: **Vite + React**.
-- Package manager: **pnpm** chosen over npm due to npm peer-resolution crash.
+- Framework: **Vite + React**. Package manager: **pnpm** chosen over npm due to npm peer-resolution crash.
 - Database table `reviews` backs the review feed and write form.
-- **Auth**: Supabase Auth. Public read; only signed-in users may submit reviews. Guest mode = no session, browse-only.
-- Google OAuth requires provider enablement in Supabase dashboard + Google Cloud client ID/secret — cannot be enabled from app code; shows fallback error message if not configured.
-- Email + password and guest mode work with no extra Supabase setup.
+- **Auth**: Supabase Auth. Public read; only signed-in users may submit reviews. Guest mode = no session, browse-only. Google OAuth needs Supabase/Google Cloud console setup (falls back to error message if unconfigured); email+password and guest mode need no extra setup.
 - Security model: rules prevent backdating/tampering; write requires auth.
-- **Admin access**: enforced inside database security rules — only `todaystasteofficial@gmail.com` is recognized as admin at `/admin`. Old email (`lokeshcheeti6@gmail.com`) fully removed from live code; old database snapshot kept only as applied-migration history.
-- **Official contact/admin email**: `todaystasteofficial@gmail.com` — used on Contact Us page, Footer, and all legal pages (Privacy Policy, Terms of Service, Community Guidelines). No other email appears in the app.
-- **Privacy Policy** content: collects only name, review, rating, photo; stored in Supabase; never sells or shares data; covers deletion and contact email.
-- **Terms of Service** content: reviews are user opinions; Today's Taste is only a platform; doesn't own restaurants or guarantee food quality; user is fully responsible for their review; platform may delete any review without notice.
-- **Community Guidelines**: honesty rules, prohibited content (fake reviews, attacks, spam), reporting, consequences.
-- The admin email account (`todaystasteofficial@gmail.com`) must be created once through the app login page (Create account) before admin access works.
+- **Admin access**: enforced in database security rules — only `todaystasteofficial@gmail.com` recognized as admin at `/admin`. That account must be created once via app login (Create account) before admin access works.
+- **Official contact/admin email**: `todaystasteofficial@gmail.com` — used on Contact Us, Footer, and all legal pages. No other email appears in the app.
+- Legal page content established: Privacy Policy (collects name/review/rating/photo, Supabase storage, no selling/sharing, deletion + contact), Terms (user opinions only, platform disclaimer, deletion rights), Community Guidelines (honesty, prohibited content, reporting, consequences).
+- **Moderation: Smart Auto-Approve (live, tested, working)** — replaces approve-everything-first model:
+  - Clean reviews auto-approve and publish immediately; check runs in the database so it can't be bypassed via direct API calls.
+  - Held to Pending if: abusive-word-list match, phone number (10+ digits), external link (e.g. "www...", ".com"), very short spam (<4 chars taste note), or 5th review by same user within 1 minute.
+  - **Report rule**: 2+ reports auto-move a review back to Pending. Note: reading status inside the same DB statement as the report insert shows stale values (pre-trigger); test/verify in a separate statement.
+  - Admin Pending tab: per-row checkboxes, "Select all" header checkbox, "Bulk approve" (selected only), "Approve all pending".
+  - Admin dashboard shows "Auto-approved" vs "Manually flagged" counts at top.
 - Build, tests, and database security checks all passing.
 
 ## Open questions & assumptions
@@ -45,4 +45,4 @@
 - Assumption: reviews table schema matches what the app reads/writes (fields not yet enumerated).
 - Unstarted: Karimnagar-specific redesign (orange/cream theme, photos, category filters) — user has not confirmed whether to proceed.
 - Unknown: whether Google OAuth provider has been enabled in Supabase/Google Cloud consoles.
-- Unknown: what Admin page (`/admin`) should show or do beyond access control (admin functionality not yet specified).
+- Unknown: what Admin page (`/admin`) should show or do beyond access control and moderation tooling.
