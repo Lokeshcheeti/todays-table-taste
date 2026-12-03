@@ -36,12 +36,17 @@ export const Route = createFileRoute("/admin")({
 function AdminErrorPage() {
   const router = useRouter();
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 text-center">
-      <h1 className="text-2xl font-semibold">Admin dashboard couldn&apos;t load</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Please try again in a moment.</p>
-      <Button type="button" onClick={() => void router.invalidate()} className="mt-5">
-        Try again
-      </Button>
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-6 text-center sm:px-6">
+      <div className="self-start">
+        <BackButton label="Back to Home" />
+      </div>
+      <div className="mx-auto mt-8 flex flex-col items-center">
+        <h1 className="text-2xl font-semibold">Admin dashboard couldn&apos;t load</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Please try again in a moment.</p>
+        <Button type="button" onClick={() => void router.invalidate()} className="mt-5">
+          Try again
+        </Button>
+      </div>
     </main>
   );
 }
@@ -78,6 +83,7 @@ function AdminPage() {
         <Button asChild variant="outline" className="mt-5">
           <a href="/">Back to reviews</a>
         </Button>
+        </div>
       </main>
     );
   }

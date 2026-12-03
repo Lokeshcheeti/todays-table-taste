@@ -5,6 +5,7 @@ import { CalendarDays, Flag, Search, Star, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
 import { SiteFooter } from "@/components/SiteFooter";
+import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -584,10 +585,15 @@ function formatReviewTime(createdAt: string) {
 function ReviewPageError() {
   const router = useRouter();
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 text-center">
-      <h1 className="text-2xl font-semibold">Today's reviews couldn't load</h1>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">Please try again in a moment.</p>
-      <Button type="button" onClick={() => void router.invalidate()} className="mt-5">Try again</Button>
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-6 text-center sm:px-6">
+      <div className="self-start">
+        <BackButton label="Back to Home" />
+      </div>
+      <div className="mx-auto mt-8 flex flex-col items-center">
+        <h1 className="text-2xl font-semibold">Today's reviews couldn't load</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">Please try again in a moment.</p>
+        <Button type="button" onClick={() => void router.invalidate()} className="mt-5">Try again</Button>
+      </div>
     </main>
   );
 }
