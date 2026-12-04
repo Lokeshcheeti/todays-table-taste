@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Loader2, ShieldCheck, Utensils } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/BackButton";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -160,11 +161,27 @@ function AdminLogin() {
 
 function AdminDashboard() {
   const queryClient = useQueryClient();
-  const { data: reviews } = useSuspenseQuery(adminReviewsQueryOptions);
-  const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions);
-  const { data: reports } = useSuspenseQuery(adminReportsQueryOptions);
+  const reviewsQuery = useQuery(adminReviewsQueryOptions);
+  const blockedQuery = useQuery(adminBlockedUsersQueryOptions);
+  const reportsQuery = useQuery(adminReportsQueryOptions);
   const [tab, setTab] = useState<"pending" | "all" | "reports" | "restaurants" | "blocked">("pending");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  if (reviewsQuery.isLoading || blockedQuery.isLoading || reportsQuery.isLoading) {
+    return (
+      <main className="grid min-h-screen place-items-center px-4">
+        <Loader2 aria-hidden="true" className="size-6 animate-spin text-muted-foreground" />
+      </main>
+    );
+  }
+
+  if (reviewsQuery.isError || blockedQuery.isError || reportsQuery.isError) {
+    return <AdminErrorPage />;
+  }
+
+  const reviews = reviewsQuery.data ?? [];
+  const blocked = blockedQuery.data ?? [];
+  const reports = reportsQuery.data ?? [];
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -444,7 +461,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
 }
 
 function ReportsTab({ onDone }: { onDone: () => Promise<void> }) {
-  const { data: reports } = useSuspenseQuery(adminReportsQueryOptions);
+  const { data: reports } = useQuery(adminReportsQueryOptions);
 
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
@@ -484,7 +501,7 @@ function ReportsTab({ onDone }: { onDone: () => Promise<void> }) {
 
 function RestaurantsTab() {
   const queryClient = useQueryClient();
-  const { data: restaurants } = useSuspenseQuery({
+  const restaurantsQuery = useQuery({
     queryKey: ["restaurants"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -495,6 +512,14 @@ function RestaurantsTab() {
       return data ?? [];
     },
   });
+
+  if (restaurantsQuery.isLoading) {
+    return <p className="px-4 py-6 text-sm text-muted-foreground">Loading restaurants…</p>;
+  }
+  if (restaurantsQuery.isError) {
+    return <p className="px-4 py-6 text-sm text-destructive">Couldn't load restaurants.</p>;
+  }
+  const restaurants = restaurantsQuery.data ?? [];
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -550,11 +575,17 @@ function RestaurantsTab() {
 }
 
 function BlockedTab({ onDone }: { onDone: () => Promise<void> }) {
-  const { data: blocked } = useSuspenseQuery(adminBlockedUsersQueryOptions);
-  const { data: reviews } = useSuspenseQuery(adminReviewsQueryOptions);
+  const blockedQuery = useQuery(adminBlockedUsersQueryOptions);
+  const reviewsQuery = useQuery(adminReviewsQueryOptions);
   const [userId, setUserId] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+
+  if (blockedQuery.isLoading || reviewsQuery.isLoading) {
+    return <p className="px-4 py-6 text-sm text-muted-foreground">Loading…</p>;
+  }
+  const blocked = blockedQuery.data ?? [];
+  const reviews = reviewsQuery.data ?? [];
 
   const reviewerOptions = Array.from(
     new Map(
