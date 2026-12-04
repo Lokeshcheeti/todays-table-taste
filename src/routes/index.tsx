@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { CalendarDays, Flag, Search, Star, Utensils } from "lucide-react";
+import { CalendarDays, Flag, ImagePlus, Search, Star, Utensils, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { SiteFooter } from "@/components/SiteFooter";
@@ -73,6 +73,19 @@ function Index() {
   });
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(photoFile);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photoFile]);
 
   const openReviewDialog = () => {
     if (!session || !user) {
@@ -81,6 +94,30 @@ function Index() {
       return;
     }
     setReviewOpen(true);
+  };
+
+  const onPhotoSelected = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setFormError("Photos must be JPG, PNG, or WebP.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Photos can be up to 5 MB.");
+      event.target.value = "";
+      return;
+    }
+    setFormError("");
+    setPhotoFile(file);
+    event.target.value = "";
+  };
+
+  const removePhoto = () => {
+    setPhotoFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const groups = useMemo(() => groupReviews(reviews, search, sort), [reviews, search, sort]);
@@ -107,6 +144,17 @@ function Index() {
 
     setSubmitting(true);
     try {
+      let photoPath: string | null = null;
+      if (photoFile) {
+        const extension = photoFile.name.includes(".") ? photoFile.name.split(".").pop()! : "jpg";
+        const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from("review-photos")
+          .upload(path, photoFile, { contentType: photoFile.type });
+        if (uploadError) throw uploadError;
+        photoPath = path;
+      }
+
       const { error } = await supabase.from("daily_food_reviews").insert({
         restaurant_name: result.data.restaurantName,
         dish_name: result.data.dishName,
@@ -114,12 +162,14 @@ function Index() {
         reviewer_name: result.data.reviewerName,
         note: result.data.note,
         user_id: user.id,
+        photo_path: photoPath,
       });
 
       if (error) throw error;
 
       await queryClient.invalidateQueries({ queryKey: ["daily-food-reviews"] });
       setReviewOpen(false);
+      setPhotoFile(null);
       setForm({ restaurantName: "", dishName: "", rating: 0, reviewerName: "", note: "", confirmed: false });
       toast.success("Thanks! Your review is live on today's feed.");
     } catch {
@@ -349,6 +399,47 @@ function Index() {
                 onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
                 placeholder="What stood out about the taste?"
                 rows={3}
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="review-photo">Add a photo (Optional)</Label>
+                <span className="text-xs text-muted-foreground">1 photo · up to 5 MB</span>
+              </div>
+              {photoPreview ? (
+                <div className="relative w-fit">
+                  <img
+                    src={photoPreview}
+                    alt="Selected food preview"
+                    className="h-24 w-24 rounded-md border border-border object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={removePhoto}
+                    aria-label="Remove photo"
+                    className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-destructive text-destructive-foreground shadow-sm transition-colors hover:bg-destructive/90"
+                  >
+                    <X aria-hidden="true" className="size-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full gap-2 sm:w-fit"
+                >
+                  <ImagePlus aria-hidden="true" className="size-4" />
+                  Upload Food Photo
+                </Button>
+              )}
+              <input
+                ref={fileInputRef}
+                id="review-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={onPhotoSelected}
               />
             </div>
             <div className="flex items-start gap-3 rounded-md border border-border bg-secondary/40 px-4 py-3">

@@ -59,7 +59,7 @@ export function dailyReviewsQueryOptions(day: Date = new Date()) {
     queryFn: async (): Promise<DailyFoodReview[]> => {
       const { data, error } = await supabase
         .from("daily_food_reviews")
-        .select("id, restaurant_name, dish_name, rating, note, reviewer_name, photo_url, created_at, status, user_id")
+        .select("id, restaurant_name, dish_name, rating, note, reviewer_name, photo_url, photo_path, created_at, status, user_id")
         .eq("status", "approved")
         .gte("created_at", startIso)
         .lt("created_at", endIso)
